@@ -1,0 +1,41 @@
+services:
+  app:
+    build: .
+    container_name: miniweb_app
+    restart: unless-stopped
+    expose:
+      - "5000"
+    depends_on:
+      - db
+    networks:
+      - webnet
+  db:
+    image: mysql:8
+    container_name: miniweb_db
+    restart: unless-stopped
+    command: --mysql-native-password=ON
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: myflaskapp
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - webnet
+  nginx:
+    image: nginx:stable-alpine
+    container_name: miniweb_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+    networks:
+      - webnet
+networks:
+  webnet:
